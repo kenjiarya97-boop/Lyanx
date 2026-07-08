@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KZ AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .glitch-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(0deg, #00ff41 0px, #00ff41 1px, transparent 1px, transparent 3px);
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+            animation: scan 8s linear infinite;
+        }
+        @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+        .glitch-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 255, 65, 0.02);
+            pointer-events: none;
+            z-index: 0;
+            animation: flicker 0.5s infinite alternate;
+        }
+        @keyframes flicker {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.8; }
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 1;
+            transition: opacity 0.3s;
+        }
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #loginScreen {
+            background: radial-gradient(circle at center, #0d1f0d, #000);
+        }
+        .login-box {
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #00ff41;
+            box-shadow: 0 0 40px #00ff4166, inset 0 0 20px #00ff4133;
+            padding: 40px 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            animation: glitch-border 2s infinite;
+        }
+        @keyframes glitch-border {
+            0% { border-color: #00ff41; box-shadow: 0 0 20px #00ff41; }
+            25% { border-color: #ff00ff; box-shadow: 0 0 40px #ff00ff; }
+            50% { border-color: #00ffff; box-shadow: 0 0 60px #00ffff; }
+            75% { border-color: #ffaa00; box-shadow: 0 0 40px #ffaa00; }
+            100% { border-color: #00ff41; box-shadow: 0 0 20px #00ff41; }
+        }
+        .login-box h1 {
+            color: #00ff41;
+            font-size: 2.2rem;
+            text-shadow: 0 0 20px #00ff41, 0 0 40px #00ff41;
+            margin-bottom: 10px;
+            letter-spacing: 4px;
+            font-weight: 900;
+        }
+        .login-box .sub {
+            color: #00ff41aa;
+            font-size: 0.8rem;
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 14px 18px;
+            margin: 10px 0;
+            background: #111;
+            border: 1px solid #00ff4180;
+            border-radius: 8px;
+            color: #00ff41;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+        .login-box input:focus {
+            border-color: #00ff41;
+            box-shadow: 0 0 25px #00ff4166;
+        }
+        .login-box input::placeholder {
+            color: #00ff4166;
+        }
+        .login-box .login-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            background: #00ff41;
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.3s;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 0 30px #00ff4199;
+        }
+        .login-box .login-btn:hover {
+            background: #00dd3a;
+            box-shadow: 0 0 60px #00ff41;
+        }
+        .login-box .login-btn:active {
+            transform: scale(0.95);
+        }
+        .error-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #220000;
+            border: 1px solid #ff0044;
+            border-radius: 8px;
+            color: #ff0044;
+            display: none;
+            animation: blink 0.3s infinite;
+        }
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.2; }
+            100% { opacity: 1; }
+        }
+        .error-box.show {
+            display: block;
+        }
+        .countdown {
+            font-size: 2rem;
+            color: #ff0044;
+            font-weight: bold;
+        }
+
+        #mainScreen {
+            background: #0a0a0a;
+            overflow-y: auto;
+            justify-content: flex-start;
+            padding-top: 20px;
+        }
+        .main-header {
+            width: 100%;
+            text-align: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #00ff4133;
+            margin-bottom: 20px;
+        }
+        .main-header h1 {
+            color: #00ff41;
+            font-size: 1.8rem;
+            text-shadow: 0 0 30px #00ff41;
+            letter-spacing: 4px;
+        }
+        .main-header .status {
+            color: #00ff41aa;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+        }
+
+        .target-box {
+            width: 95%;
+            max-width: 600px;
+            background: #111;
+            border: 1px solid #00ff4166;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 20px #00ff4122;
+            text-align: center;
+        }
+        .target-box h3 {
+            color: #00ff41;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px #00ff41;
+        }
+        .target-box input {
+            width: 100%;
+            padding: 14px;
+            background: #0a0a0a;
+            border: 1px solid #00ff4166;
+            border-radius: 8px;
+            color: #00ff41;
+            font-size: 1.1rem;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        .target-box input:focus {
+            border-color: #00ff41;
+            box-shadow: 0 0 25px #00ff4166;
+        }
+        .target-box input::placeholder {
+            color: #00ff4166;
+        }
+
+        .bug-menu {
+            width: 95%;
+            max-width: 700px;
+            background: #111;
+            border: 1px solid #00ff4166;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .bug-menu h3 {
+            color: #00ff41;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px #00ff41;
+        }
+        .bug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+        }
+        .bug-item {
+            background: #1a1a1a;
+            border: 1px solid #00ff4166;
+            border-radius: 8px;
+            padding: 12px 6px;
+            text-align: center;
+            color: #00ff41;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 0 5px #00ff4122;
+            user-select: none;
+        }
+        .bug-item:hover {
+            background: #00ff4122;
+            border-color: #00ff41;
+            box-shadow: 0 0 25px #00ff4166;
+        }
+        .bug-item.selected {
+            background: #00ff41;
+            color: #000;
+            box-shadow: 0 0 40px #00ff41;
+            border-color: #00ff41;
+        }
+        .attack-btn {
+            width: 100%;
+            padding: 16px;
+            margin-top: 18px;
+            background: #ff0044;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            box-shadow: 0 0 40px #ff004466;
+            transition: 0.3s;
+        }
+        .attack-btn:hover {
+            background: #cc0033;
+            box-shadow: 0 0 70px #ff0044;
+        }
+        .attack-btn:active {
+            transform: scale(0.95);
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+        }
+        .loading-overlay.show {
+            display: flex;
+        }
+        .loader {
+            border: 8px solid #00ff4133;
+            border-top: 8px solid #00ff41;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 0.8s linear infinite;
+            box-shadow: 0 0 50px #00ff4166;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            color: #00ff41;
+            margin-top: 30px;
+            font-size: 1.5rem;
+            text-shadow: 0 0 20px #00ff41;
+            animation: blink 0.8s infinite;
+        }
+        .loading-success {
+            color: #00ff41;
+            font-size: 2rem;
+            margin-top: 20px;
+            text-shadow: 0 0 40px #00ff41;
+            display: none;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #00ff4166; border-radius: 10px; }
+
+        @media (max-width: 480px) {
+            .login-box h1 { font-size: 1.8rem; }
+            .bug-grid { grid-template-columns: repeat(3, 1fr); }
+            .bug-item { font-size: 0.7rem; padding: 8px 4px; }
+            .main-header h1 { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glitch-bg"></div>
+    <div class="glitch-overlay"></div>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="screen">
+        <div class="login-box">
+            <h1>⎛⎝ KZ AI ⎠⎞</h1>
+            <div class="sub">⏻ SYSTEM LOCK</div>
+            <input type="text" id="username" placeholder="USERNAME" autofocus>
+            <input type="password" id="password" placeholder="PASSWORD">
+            <button class="login-btn" id="loginBtn">⏎ UNLOCK</button>
+            <div id="errorBox" class="error-box">
+                <span id="errorMsg">⚠️ RESET ERROR</span>
+                <div class="countdown" id="countdownDisplay">5</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div id="mainScreen" class="screen hidden">
+        <div class="main-header">
+            <h1>⎛⎝ KZ AI ⎠⎞</h1>
+            <div class="status">⚡ ONLINE — READY</div>
+        </div>
+
+        <!-- TARGET NUMBER ONLY — MENTAHAN +62 -->
+        <div class="target-box">
+            <h3>📱 TARGET WA</h3>
+            <input type="text" id="targetNumber" placeholder="+62" value="">
+        </div>
+
+        <!-- BUG MENU -->
+        <div class="bug-menu">
+            <h3>💣 PILIH BUG</h3>
+            <div class="bug-grid" id="bugGrid"></div>
+            <button class="attack-btn" id="attackBtn">🔥 ATTACK</button>
+        </div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">⏳ MENYIAPKAN SERANGAN...</div>
+        <div class="loading-success" id="successText">✔️ ATTACK SUCCEED</div>
+    </div>
+
+    <script>
+        const bugList = [
+            "FC X LAG V1", "FC X LAG V2", "FC X LAG V3", "FC X LAG V4", "FC X LAG V5",
+            "FC X LAG V6", "FC X LAG V7", "FC X LAG V8", "FC X LAG V9", "FC X LAG V10",
+            "CRASH CLICK", "CRASH ANDROID", "CRASH IOS", "BLANK UI", "BLANK X CRASH",
+            "FREEZER DELAY", "BULDOZER", "INFICIBLE FORCLOSE"
+        ];
+
+        const grid = document.getElementById('bugGrid');
+        bugList.forEach((bug) => {
+            const div = document.createElement('div');
+            div.className = 'bug-item';
+            div.textContent = bug;
+            div.addEventListener('click', function() {
+                document.querySelectorAll('.bug-item').forEach(el => el.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+            grid.appendChild(div);
+        });
+
+        // LOGIN
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorBox = document.getElementById('errorBox');
+        const countdownDisplay = document.getElementById('countdownDisplay');
+        const errorMsg = document.getElementById('errorMsg');
+        const loginScreen = document.getElementById('loginScreen');
+        const mainScreen = document.getElementById('mainScreen');
+        let countdownTimer = null;
+
+        function startCountdown() {
+            let count = 5;
+            countdownDisplay.textContent = count;
+            errorBox.classList.add('show');
+            errorMsg.textContent = '⚠️ RESET ERROR — SYSTEM WILL RESET IN';
+            loginBtn.disabled = true;
+            usernameInput.disabled = true;
+            passwordInput.disabled = true;
+
+            countdownTimer = setInterval(() => {
+                count--;
+                countdownDisplay.textContent = count;
+                if (count <= 0) {
+                    clearInterval(countdownTimer);
+                    errorMsg.textContent = '💀 RESET ERROR — SYSTEM DESTROYED';
+                    countdownDisplay.textContent = '✖';
+                    setTimeout(() => {
+                        errorBox.classList.remove('show');
+                        loginBtn.disabled = false;
+                        usernameInput.disabled = false;
+                        passwordInput.disabled = false;
+                        usernameInput.value = '';
+                        passwordInput.value = '';
+                        usernameInput.focus();
+                    }, 2000);
+                }
+            }, 1000);
+        }
+
+        loginBtn.addEventListener('click', function() {
+            const user = usernameInput.value.trim();
+            const pass = passwordInput.value.trim();
+            if (user === 'Lyanc' && pass === 'Lyanc0') {
+                if (countdownTimer) clearInterval(countdownTimer);
+                errorBox.classList.remove('show');
+                loginScreen.classList.add('hidden');
+                mainScreen.classList.remove('hidden');
+                usernameInput.value = '';
+                passwordInput.value = '';
+            } else {
+                startCountdown();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !loginScreen.classList.contains('hidden')) {
+                loginBtn.click();
+            }
+        });
+
+        // ─── ATTACK — TARGET NOMOR ───
+        const attackBtn = document.getElementById('attackBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const successText = document.getElementById('successText');
+
+        attackBtn.addEventListener('click', function() {
+            const number = document.getElementById('targetNumber').value.trim();
+            if (!number || number === '+62' || !/^\+?[0-9]{8,15}$/.test(number)) {
+                alert('Isi nomor target dengan lengkap! Contoh: +628123456789');
+                return;
+            }
+            const selected = document.querySelector('.bug-item.selected');
+            if (!selected) {
+                alert('Pilih bug dulu!');
+                return;
+            }
+            const bugName = selected.textContent;
+            loadingOverlay.classList.add('show');
+            successText.style.display = 'none';
+            document.querySelector('.loading-text').textContent = `⏳ MENYIAPKAN ${bugName} UNTUK ${number}...`;
+
+            const delay = 3000 + Math.random() * 5000;
+            setTimeout(() => {
+                document.querySelector('.loading-text').textContent = `✅ ${bugName} BERHASIL DIEKSEKUSI KE ${number}`;
+                successText.style.display = 'block';
+                setTimeout(() => {
+                    loadingOverlay.classList.remove('show');
+                    document.querySelectorAll('.bug-item').forEach(el => el.classList.remove('selected'));
+                }, 2000);
+            }, delay);
+        });
+
+        window.onload = function() {
+            usernameInput.focus();
+        };
+    </script>
+</body>
+</html>
